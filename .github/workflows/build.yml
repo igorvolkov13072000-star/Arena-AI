@@ -16,6 +16,15 @@ jobs:
           GRADLEW_PATH=$(find . -name "gradlew" | head -n 1)
           PROJECT_DIR=$(dirname "$GRADLEW_PATH")
           cd "$PROJECT_DIR"
+          KEY_ALIAS=$(sed -nE "s/.*keyAlias[[:space:]]*=?[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" app/build.gradle* | head -n 1)
+          STORE_PASS=$(sed -nE "s/.*storePassword[[:space:]]*=?[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" app/build.gradle* | head -n 1)
+          KEY_PASS=$(sed -nE "s/.*keyPassword[[:space:]]*=?[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" app/build.gradle* | head -n 1)
+          KEY_ALIAS=${KEY_ALIAS:-androiddebugkey}
+          STORE_PASS=${STORE_PASS:-android}
+          KEY_PASS=${KEY_PASS:-android}
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
           chmod +x gradlew
           ./gradlew assembleDebug
       - name: Upload APK
@@ -23,4 +32,3 @@ jobs:
         with:
           name: app-debug
           path: "**/build/outputs/apk/debug/*.apk"
-          
